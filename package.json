@@ -1,9 +1,9 @@
 {
 	"name": "@datafortok/n8n-nodes-datafortok",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "n8n node for DataForTok: public TikTok profiles and videos as JSON. No TikTok login, pay per result.",
 	"license": "MIT",
-	"homepage": "https://github.com/DataForTok/n8n-nodes-datafortok#readme",
+	"homepage": "https://datafortok.com",
 	"keywords": [
 		"n8n-community-node-package",
 		"n8n",
