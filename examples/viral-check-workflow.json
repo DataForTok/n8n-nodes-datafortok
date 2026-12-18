@@ -1,0 +1,93 @@
+{
+  "name": "TikTok video stats tracker (DataForTok)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 6 }]
+        }
+      },
+      "id": "5f0c6b0e-1a9e-4a43-9d34-0b6c1a000001",
+      "name": "Every 6 hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "documentId": { "__rl": true, "mode": "url", "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "videos" },
+        "options": {}
+      },
+      "id": "5f0c6b0e-1a9e-4a43-9d34-0b6c1a000002",
+      "name": "Read video URLs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "get",
+        "videoUrl": "={{ $json.url }}",
+        "options": { "includeJobMetadata": true }
+      },
+      "id": "5f0c6b0e-1a9e-4a43-9d34-0b6c1a000003",
+      "name": "DataForTok: get video",
+      "type": "@datafortok/n8n-nodes-datafortok.dataForTok",
+      "typeVersion": 1,
+      "position": [440, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "checkedAt", "value": "={{ $json.job ? $json.job.scrapedAt : $now.toISO() }}", "type": "string" },
+            { "id": "a2", "name": "url", "value": "={{ $json.url }}", "type": "string" },
+            { "id": "a3", "name": "author", "value": "={{ $json.author ? $json.author.username : '' }}", "type": "string" },
+            { "id": "a4", "name": "plays", "value": "={{ $json.stats ? $json.stats.plays : null }}", "type": "number" },
+            { "id": "a5", "name": "likes", "value": "={{ $json.stats ? $json.stats.likes : null }}", "type": "number" },
+            { "id": "a6", "name": "comments", "value": "={{ $json.stats ? $json.stats.comments : null }}", "type": "number" },
+            { "id": "a7", "name": "shares", "value": "={{ $json.stats ? $json.stats.shares : null }}", "type": "number" },
+            { "id": "a8", "name": "saves", "value": "={{ $json.stats ? $json.stats.saves : null }}", "type": "number" },
+            { "id": "a9", "name": "note", "value": "={{ $json.unavailable ? $json.unavailable.reason : ($json.error || '') }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5f0c6b0e-1a9e-4a43-9d34-0b6c1a000004",
+      "name": "Pick stats",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "mode": "url", "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "history" },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "5f0c6b0e-1a9e-4a43-9d34-0b6c1a000005",
+      "name": "Append to history",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [880, 0]
+    }
+  ],
+  "connections": {
+    "Every 6 hours": { "main": [[{ "node": "Read video URLs", "type": "main", "index": 0 }]] },
+    "Read video URLs": { "main": [[{ "node": "DataForTok: get video", "type": "main", "index": 0 }]] },
+    "DataForTok: get video": { "main": [[{ "node": "Pick stats", "type": "main", "index": 0 }]] },
+    "Pick stats": { "main": [[{ "node": "Append to history", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

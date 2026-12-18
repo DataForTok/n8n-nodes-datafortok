@@ -1,0 +1,35 @@
+# Publishes the package to npm with a provenance statement when a version tag is pushed.
+# n8n requires GitHub Actions + npm provenance for community nodes from 2026-05-01.
+# Based on n8n-io/n8n-nodes-starter's publish.yml (needs @n8n/node-cli 0.23.0 or later).
+name: Publish
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for npm trusted publishing and the provenance attestation
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      # Option A (recommended): npm trusted publishing, no secret needed.
+      # Option B: set the NPM_TOKEN repository secret (granular token, publish rights on this package).
+      - name: Release
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+          fi
+          npm run release
